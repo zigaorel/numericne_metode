@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f6fa">
+  <title>Izračun paličja</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Izračun paličja">
+      <span class="brand-mark" aria-hidden="true">⌁</span>
+      <span>MEHANIKA <b>/ PALIČJE</b></span>
+    </a>
+    <span class="topbar-note">2D · linearno elastični model</span>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">NUMERIČNI MODEL KONSTRUKCIJE</p>
+        <h1>Izračun paličja</h1>
+        <p class="lede">Sestavi paličje, določi obtežbo in primerjaj nedeformirano ter deformirano obliko.</p>
+      </div>
+      <div class="unit-chip"><span class="status-dot"></span> Enote: mm · N · MPa</div>
+    </section>
+
+    <section class="layout">
+      <div class="controls">
+        <section class="card">
+          <div class="card-heading">
+            <div><span class="step">01</span><h2>Vozlišča</h2></div>
+            <button class="button button-light button-small" id="add-node" type="button">＋ Dodaj vozlišče</button>
+          </div>
+          <p class="hint">Koordinate so v mm. Označi smeri, v katerih je vozlišče podprto.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Oznaka</th><th>x</th><th>y</th><th class="support-head">Podpora x</th><th class="support-head">Podpora y</th><th></th></tr></thead>
+              <tbody id="nodes-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-heading">
+            <div><span class="step">02</span><h2>Palice</h2></div>
+            <button class="button button-light button-small" id="add-bar" type="button">＋ Dodaj palico</button>
+          </div>
+          <p class="hint">Vsaka palica ima svoj presek in modul elastičnosti.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Oznaka</th><th>Od vozlišča</th><th>Do vozlišča</th><th>A [mm²]</th><th>E [MPa]</th><th></th></tr></thead>
+              <tbody id="bars-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-heading">
+            <div><span class="step">03</span><h2>Zunanje sile</h2></div>
+            <button class="button button-light button-small" id="add-load" type="button">＋ Dodaj silo</button>
+          </div>
+          <p class="hint">Vnesi komponenti sile v smereh x in y. Negativna y-sila deluje navzdol.</p>
+          <div class="table-wrap">
+            <table class="loads-table">
+              <thead><tr><th>Vozlišče</th><th>Fx [N]</th><th>Fy [N]</th><th></th></tr></thead>
+              <tbody id="loads-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card options-card">
+          <div>
+            <label for="scale-factor">Povečava deformacij</label>
+            <p class="hint">Samo za prikaz grafa; ne vpliva na izračun.</p>
+          </div>
+          <div class="scale-control">
+            <input id="scale-factor" type="number" min="1" step="10" value="100" aria-label="Povečava deformacij">
+            <span>×</span>
+          </div>
+        </section>
+
+        <button class="button button-primary solve-button" id="solve" type="button">
+          <span aria-hidden="true">↗</span> Izračunaj paličje
+        </button>
+        <p class="method-note"><b>Metoda:</b> ravnovesje vozlišč → osne deformacije palic → numerično iskanje ničel več nelinearnih enačb.</p>
+      </div>
+
+      <div class="results-column">
+        <section class="card graph-card">
+          <div class="card-heading graph-heading">
+            <div><span class="step">REZULTAT</span><h2>Oblika konstrukcije</h2></div>
+            <span class="graph-unit">Koordinate [mm]</span>
+          </div>
+          <div class="graph-wrap">
+            <canvas id="truss-graph" aria-label="Graf paličja"></canvas>
+            <div id="graph-empty" class="graph-empty">Dodaj podatke in zaženi izračun.</div>
+          </div>
+          <div class="legend">
+            <span><i class="legend-line original"></i>Nedeformirano</span>
+            <span><i class="legend-line deformed"></i>Deformirano</span>
+            <span><i class="legend-dot tension"></i>Nateg</span>
+            <span><i class="legend-dot compression"></i>Tlak</span>
+          </div>
+        </section>
+
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+        <section id="results" class="card result-card" hidden>
+          <div class="card-heading">
+            <div><span class="step">04</span><h2>Rezultati izračuna</h2></div>
+            <span id="iteration-count" class="iteration-chip"></span>
+          </div>
+          <div class="result-summary" id="result-summary"></div>
+          <h3>Sile v palicah</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Palica</th><th>Sila [N]</th><th>Stanje</th><th>Raztezek [mm]</th></tr></thead>
+              <tbody id="bar-results"></tbody>
+            </table>
+          </div>
+          <h3>Reakcije podpor</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Vozlišče</th><th>Rx [N]</th><th>Ry [N]</th></tr></thead>
+              <tbody id="reaction-results"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer>
+      Model predpostavlja ravninsko, členkasto paličje z osno obremenjenimi palicami in majhnimi deformacijami pri izračunu sil.
+      Sistem mora biti statično določen in geometrijsko stabilen. Deformirana geometrija se poišče z metodo Newtona.
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
